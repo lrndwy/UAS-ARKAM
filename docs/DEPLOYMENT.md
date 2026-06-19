@@ -220,7 +220,8 @@ Isi `deploy/server4/mysql-init.sql` akan membuat:
 Jalankan migration schema + seed data:
 
 ```bash
-mysql -u uas_app -p uas_arkam < backend/migrations/001_init_schema.sql
+sudo mysql -u root -p uas_arkam < backend/migrations/001_init_schema.sql
+sudo mysql -u root -p uas_arkam < backend/migrations/002_security_events.sql
 ```
 
 Verifikasi tabel:
@@ -608,14 +609,32 @@ ssh deploy@203.0.113.10
 
 ### 6.1 Install Node.js 20 (untuk build frontend)
 
+> **Penting:** Vite 8 membutuhkan **Node.js 20.19+** atau **22.12+**. Ubuntu default (`apt install nodejs`) biasanya masih **v18** — build akan gagal.
+
+Cek versi Node saat ini:
+
 ```bash
-# Install Node.js via NodeSource
+node --version
+# Jika v18.x atau lebih rendah → upgrade wajib
+```
+
+Upgrade / install Node.js 20 via NodeSource:
+
+```bash
+# Hapus Node.js bawaan Ubuntu (jika ada)
+sudo apt remove -y nodejs npm 2>/dev/null
+sudo apt autoremove -y
+
+# Install Node.js 20 LTS
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt update
 sudo apt install -y nodejs
 
-node --version   # v20.x
+node --version   # harus v20.19.x atau lebih baru
 npm --version
 ```
+
+Jika `node --version` masih v18, logout/login ulang atau buka terminal baru, lalu cek lagi dengan `which node`.
 
 ### 6.2 Install Nginx
 
@@ -785,18 +804,21 @@ sudo apt install -y fail2ban
 
 sudo cp ~/UAS-ARKAM/deploy/server1/fail2ban/jail.local /etc/fail2ban/jail.local
 sudo cp ~/UAS-ARKAM/deploy/server1/fail2ban/filter.d/nginx-modsecurity.conf /etc/fail2ban/filter.d/
-sudo cp ~/UAS-ARKAM/deploy/server1/fail2ban/filter.d/sshd.local /etc/fail2ban/filter.d/
+# JANGAN copy sshd.local — gunakan filter sshd bawaan Ubuntu
 
 sudo systemctl enable fail2ban
 sudo systemctl restart fail2ban
+sudo fail2ban-client -t
 sudo fail2ban-client status
 sudo fail2ban-client status sshd
 sudo fail2ban-client status nginx-modsecurity
 ```
 
 **Jails aktif:**
-- `sshd` — ban IP setelah 3 gagal login SSH (bruteforce)
+- `sshd` — ban IP setelah 3 gagal login SSH (`backend = systemd`)
 - `nginx-modsecurity` — ban IP yang berulang kali trigger WAF
+
+> Jika Fail2ban gagal dengan `maximum recursion depth exceeded`, hapus `/etc/fail2ban/filter.d/sshd.local` dan pastikan jail `sshd` memakai filter bawaan.
 
 ---
 
@@ -1046,6 +1068,39 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## 11. Troubleshooting
 
+### Frontend build gagal — Node.js 18 / `CustomEvent is not defined`
+
+**Gejala:**
+```
+You are using Node.js 18.x. Vite requires Node.js version 20.19+ or 22.12+.
+ReferenceError: CustomEvent is not defined
+```
+
+**Penyebab:** Node.js terlalu lama (Ubuntu default v18).
+
+**Solusi A — Upgrade Node.js 20** (lihat [Section 6.1](#61-install-nodejs-20-untuk-build-frontend)):
+```bash
+sudo apt remove -y nodejs npm
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+node --version   # v20.19+
+
+cd ~/UAS-ARKAM/frontend
+rm -rf node_modules
+npm ci
+VITE_API_BASE_URL=/api npm run build
+```
+
+**Solusi B — Build via Docker** (tanpa upgrade Node di host):
+```bash
+cd ~/UAS-ARKAM/frontend
+docker build --build-arg VITE_API_BASE_URL=/api -t uas-frontend-build .
+docker create --name fe-tmp uas-frontend-build
+docker cp fe-tmp:/usr/share/nginx/html ./dist
+docker rm fe-tmp
+sudo cp -r dist/* /usr/share/nginx/html/
+```
+
 ### Backend tidak bisa connect ke MySQL
 
 ```bash
@@ -1113,6 +1168,58 @@ sudo systemctl reload apache2
 # Test config Apache
 sudo apache2ctl configtest
 sudo tail -50 /var/log/apache2/uas-backend-error.log
+```
+
+### WebSocket error 400 (dashboard / security)
+
+**Gejala:** `wscat -c ws://IP/api/security/ws` → `Unexpected server response: 400`
+
+**Penyebab:** Apache di Server 2/3 belum mem-proxy WebSocket untuk `/api/security/ws` (hanya `/api/dashboard/ws`).
+
+**Perbaikan di Server 2 & 3:**
+
+```bash
+# Pastikan modul WebSocket aktif
+sudo a2enmod proxy proxy_http proxy_wstunnel headers
+sudo systemctl reload apache2
+
+# Update Apache config — harus ada KEDUA baris WebSocket:
+grep -E "dashboard/ws|security/ws" /etc/apache2/sites-available/uas-backend.conf
+
+# Salin ulang dari repo jika perlu
+sudo cp ~/UAS-ARKAM/deploy/backend/apache.conf /etc/apache2/sites-available/uas-backend.conf
+sudo apache2ctl configtest && sudo systemctl reload apache2
+```
+
+Isi yang wajib ada di Apache:
+
+```apache
+ProxyPass        /api/dashboard/ws ws://127.0.0.1:8080/api/dashboard/ws
+ProxyPassReverse /api/dashboard/ws ws://127.0.0.1:8080/api/dashboard/ws
+ProxyPass        /api/security/ws ws://127.0.0.1:8080/api/security/ws
+ProxyPassReverse /api/security/ws ws://127.0.0.1:8080/api/security/ws
+```
+
+**Perbaikan di Server 1 (Nginx):**
+
+```bash
+sudo cp ~/UAS-ARKAM/deploy/server1/nginx.conf /etc/nginx/sites-available/infra-dashboard
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Pastikan location `/api/security/ws` ada dengan `modsecurity off` dan header Upgrade.
+
+**Test end-to-end:**
+
+```bash
+# Langsung ke backend (di Server 2)
+wscat -c ws://127.0.0.1:8080/api/security/ws
+
+# Via Apache (di Server 2)
+wscat -c ws://localhost/api/security/ws
+
+# Via Nginx LB (dari Server 1 atau laptop)
+wscat -c ws://192.168.56.7/api/security/ws
 ```
 
 ### WebSocket dashboard putus (Server 2 & 3)

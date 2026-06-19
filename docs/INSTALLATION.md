@@ -3,7 +3,7 @@
 ## Prasyarat
 
 - Go 1.22+
-- Node.js 20+
+- **Node.js 20.19+** (Vite 8 tidak support Node 18)
 - MySQL 8.0+ (eksternal, **bukan** Docker)
 - Redis 7+ (eksternal, **bukan** Docker)
 
