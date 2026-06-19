@@ -1,6 +1,6 @@
 # Infrastructure Monitoring Dashboard
 
-Production-ready UAS demo — 4-server architecture with React frontend, Go backend, MySQL, and Redis.
+Production-ready UAS demo — 4-server architecture: Nginx LB + **Security Stack** (ModSecurity, Fail2ban, Suricata) on Server 1, Apache + Go backend, MySQL, and Redis.
 
 ## Stack
 
@@ -24,7 +24,7 @@ See [docs/INSTALLATION.md](docs/INSTALLATION.md) for local development setup.
 ```
 backend/          Go API (clean architecture)
 frontend/         React SPA
-deploy/           4-server deployment configs
+deploy/           4-server deployment configs (Nginx, Apache, env)
 docs/             Documentation
 docker-compose.dev.yml
 ```

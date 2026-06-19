@@ -1,0 +1,15 @@
+[Unit]
+Description=UAS ARKAM Security Log Collector
+After=network.target nginx.service fail2ban.service suricata.service
+Wants=nginx.service
+
+[Service]
+Type=simple
+User=root
+EnvironmentFile=/opt/security-collector/collector.env
+ExecStart=/opt/security-collector/collector.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

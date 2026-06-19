@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 
 	"github.com/gin-contrib/cors"
@@ -10,6 +11,7 @@ import (
 	"github.com/uas-arkam/infrastructure-monitoring/internal/infrastructure/mysql"
 	redisinfra "github.com/uas-arkam/infrastructure-monitoring/internal/infrastructure/redis"
 	"github.com/uas-arkam/infrastructure-monitoring/internal/middleware"
+	"github.com/uas-arkam/infrastructure-monitoring/internal/realtime"
 	"github.com/uas-arkam/infrastructure-monitoring/internal/service"
 )
 
@@ -33,6 +35,7 @@ func main() {
 	productRepo := mysql.NewProductRepository(db)
 	txRepo := mysql.NewTransactionRepository(db)
 	logRepo := mysql.NewRequestLogRepository(db)
+	securityRepo := mysql.NewSecurityEventRepository(db)
 
 	categorySvc := service.NewCategoryService(categoryRepo, cacheSvc)
 	supplierSvc := service.NewSupplierService(supplierRepo, cacheSvc)
@@ -43,27 +46,46 @@ func main() {
 		categorySvc, supplierSvc, productSvc, txSvc, logRepo,
 	)
 
+	hub := realtime.NewHub()
+	broadcaster := realtime.NewBroadcaster(hub, rdb.Raw(), dashboardSvc)
+	notifier := realtime.NewGinNotifier(broadcaster)
+	broadcaster.Start(context.Background())
+
+	securitySvc := service.NewSecurityService(securityRepo)
+	securityHub := realtime.NewHub()
+	securityBroadcaster := realtime.NewSecurityBroadcaster(securityHub, rdb.Raw(), securitySvc)
+	securityBroadcaster.Start(context.Background())
+
 	healthH := handler.NewHealthHandler(dashboardSvc)
 	dashboardH := handler.NewDashboardHandler(dashboardSvc)
+	dashboardWSH := handler.NewDashboardWSHandler(dashboardSvc, hub, broadcaster)
 	categoryH := handler.NewCategoryHandler(categorySvc)
 	supplierH := handler.NewSupplierHandler(supplierSvc)
 	productH := handler.NewProductHandler(productSvc)
 	txH := handler.NewTransactionHandler(txSvc)
+	securityH := handler.NewSecurityHandler(cfg, securitySvc, securityBroadcaster)
+	securityWSH := handler.NewSecurityWSHandler(securitySvc, securityHub, securityBroadcaster)
 
 	r := gin.Default()
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{cfg.CORSOrigin},
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization", "X-Ingest-Key"},
 		AllowCredentials: true,
 	}))
-	r.Use(middleware.RequestLogger(cfg, logRepo))
+	r.Use(middleware.RequestLogger(cfg, logRepo, notifier))
 
 	api := r.Group("/api")
 	{
 		api.GET("/health", healthH.Health)
 		api.GET("/server-info", healthH.ServerInfo)
 		api.GET("/dashboard", dashboardH.Get)
+		api.GET("/dashboard/ws", dashboardWSH.Stream)
+
+		api.POST("/security/ingest", securityH.Ingest)
+		api.GET("/security/overview", securityH.Overview)
+		api.GET("/security/events", securityH.ListEvents)
+		api.GET("/security/ws", securityWSH.Stream)
 
 		categories := api.Group("/categories")
 		{

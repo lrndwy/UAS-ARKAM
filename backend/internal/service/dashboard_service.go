@@ -41,6 +41,10 @@ func NewDashboardService(
 	}
 }
 
+func (s *DashboardService) GetDashboardLive(ctx context.Context) (*dto.DashboardResponse, error) {
+	return s.buildDashboard(ctx)
+}
+
 func (s *DashboardService) GetDashboard(ctx context.Context) (*dto.DashboardResponse, bool, error) {
 	var resp dto.DashboardResponse
 	hit, err := s.cache.GetOrLoad(ctx, redisinfra.CacheKey("dashboard", "full"), &resp, func() (interface{}, error) {

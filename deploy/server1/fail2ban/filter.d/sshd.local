@@ -1,0 +1,11 @@
+# Fail2ban filter — SSH bruteforce (enhanced)
+# Copy to: /etc/fail2ban/filter.d/sshd.local
+
+[INCLUDES]
+before = sshd.conf
+
+[Definition]
+failregex = ^%(__prefix_line)s(?:error: PAM: )?[aA]uthentication (?:failure|error) for .* from <HOST>(?: port \d+)?(?: ssh2)?\s*$
+            ^%(__prefix_line)sFailed publickey for .* from <HOST>(?: port \d+)?(?: ssh2)?\s*$
+            ^%(__prefix_line)sInvalid user .* from <HOST>(?: port \d+)?(?: ssh2)?\s*$
+ignoreregex =

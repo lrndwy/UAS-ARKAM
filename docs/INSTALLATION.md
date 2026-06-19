@@ -79,6 +79,25 @@ docker compose -f docker-compose.dev.yml up --build
 - Backend 1: `http://localhost:8081`
 - Backend 2: `http://localhost:8082`
 
+## 7. Security Dashboard (Lokal)
+
+Jalankan migration security events:
+
+```bash
+mysql -u root -p uas_arkam < backend/migrations/002_security_events.sql
+```
+
+Buka `http://localhost:5173/security` — halaman Security menampilkan seed events demo.
+
+Test ingest manual:
+
+```bash
+curl -X POST http://localhost:8080/api/security/ingest \
+  -H "Content-Type: application/json" \
+  -H "X-Ingest-Key: dev-ingest-key-change-me" \
+  -d '{"events":[{"source":"WAF","event_type":"TEST","severity":"LOW","source_ip":"127.0.0.1","message":"Local test"}]}'
+```
+
 ## Troubleshooting
 
 | Masalah | Solusi |

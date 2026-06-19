@@ -18,6 +18,7 @@ type Config struct {
 	RedisPassword   string
 	CacheTTLSeconds int
 	CORSOrigin      string
+	SecurityIngestKey string
 }
 
 func Load() *Config {
@@ -35,6 +36,7 @@ func Load() *Config {
 		RedisPassword:   getEnv("REDIS_PASSWORD", ""),
 		CacheTTLSeconds: ttl,
 		CORSOrigin:      getEnv("CORS_ORIGIN", "http://localhost:5173"),
+		SecurityIngestKey: getEnv("SECURITY_INGEST_KEY", "dev-ingest-key-change-me"),
 	}
 }
 

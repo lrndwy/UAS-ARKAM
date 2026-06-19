@@ -88,3 +88,67 @@ type ErrorResponse struct {
 type MessageResponse struct {
 	Message string `json:"message"`
 }
+
+type SecurityIngestRequest struct {
+	Events []SecurityEventInput `json:"events" binding:"required,min=1,dive"`
+}
+
+type SecurityEventInput struct {
+	Source    string `json:"source" binding:"required,oneof=WAF FAIL2BAN IDS IPS"`
+	EventType string `json:"event_type" binding:"required"`
+	Severity  string `json:"severity" binding:"omitempty,oneof=LOW MEDIUM HIGH CRITICAL"`
+	SourceIP  string `json:"source_ip"`
+	Target    string `json:"target"`
+	Message   string `json:"message"`
+}
+
+type SecurityComponentStatus struct {
+	Status string `json:"status"`
+	Count  int64  `json:"count,omitempty"`
+	Extra  int64  `json:"extra,omitempty"`
+}
+
+type SecurityComponents struct {
+	WAF         SecurityComponentStatus `json:"waf"`
+	Fail2ban    SecurityComponentStatus `json:"fail2ban"`
+	SuricataIDS SecurityComponentStatus `json:"suricata_ids"`
+	SuricataIPS SecurityComponentStatus `json:"suricata_ips"`
+}
+
+type SecurityStats struct {
+	TotalEvents int64 `json:"total_events"`
+	WAFBlocks   int64 `json:"waf_blocks"`
+	SSHBans     int64 `json:"ssh_bans"`
+	IDSAlerts   int64 `json:"ids_alerts"`
+	IPSBlocks   int64 `json:"ips_blocks"`
+}
+
+type SecurityEventDTO struct {
+	ID        uint64 `json:"id"`
+	Source    string `json:"source"`
+	EventType string `json:"event_type"`
+	Severity  string `json:"severity"`
+	SourceIP  string `json:"source_ip"`
+	Target    string `json:"target"`
+	Message   string `json:"message"`
+	CreatedAt string `json:"created_at"`
+}
+
+type SecurityOverviewResponse struct {
+	Components        SecurityComponents           `json:"components"`
+	Stats               SecurityStats                `json:"stats"`
+	EventsPerHour       []SecurityHourlyBySourceItem `json:"events_per_hour"`
+	TopAttackIPs        []AttackIPItem               `json:"top_attack_ips"`
+	RecentEvents        []SecurityEventDTO           `json:"recent_events"`
+}
+
+type SecurityHourlyBySourceItem struct {
+	Hour   string `json:"hour"`
+	Source string `json:"source"`
+	Count  int64  `json:"count"`
+}
+
+type AttackIPItem struct {
+	SourceIP string `json:"source_ip"`
+	Count    int64  `json:"count"`
+}

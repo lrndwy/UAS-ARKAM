@@ -151,7 +151,8 @@ export function SuppliersPage() {
           {isLoading ? (
             <Skeleton className="h-48" />
           ) : (
-            <Table>
+            <div className="overflow-x-auto">
+              <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>ID</TableHead>
@@ -186,6 +187,7 @@ export function SuppliersPage() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           )}
         </CardContent>
       </Card>

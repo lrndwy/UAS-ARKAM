@@ -12,6 +12,7 @@ import type {
   Transaction,
   TransactionInput,
 } from "@/types"
+import type { SecurityEvent, SecurityOverview } from "@/types/security"
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api",
@@ -62,6 +63,12 @@ export const transactionsApi = {
   update: (id: number, data: TransactionInput) =>
     api.put<Transaction>(`/transactions/${id}`, data).then((r) => r.data),
   delete: (id: number) => api.delete(`/transactions/${id}`),
+}
+
+export const securityApi = {
+  overview: () => api.get<SecurityOverview>("/security/overview").then((r) => r.data),
+  events: (params?: { source?: string; limit?: number; offset?: number }) =>
+    api.get<SecurityEvent[]>("/security/events", { params }).then((r) => r.data),
 }
 
 export default api

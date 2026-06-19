@@ -7,6 +7,7 @@ import { CategoriesPage } from "@/pages/CategoriesPage"
 import { SuppliersPage } from "@/pages/SuppliersPage"
 import { ProductsPage } from "@/pages/ProductsPage"
 import { TransactionsPage } from "@/pages/TransactionsPage"
+import { SecurityPage } from "@/pages/SecurityPage"
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,6 +25,7 @@ export default function App() {
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<DashboardPage />} />
+            <Route path="security" element={<SecurityPage />} />
             <Route path="categories" element={<CategoriesPage />} />
             <Route path="suppliers" element={<SuppliersPage />} />
             <Route path="products" element={<ProductsPage />} />

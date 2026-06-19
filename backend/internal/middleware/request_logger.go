@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -11,9 +12,14 @@ import (
 
 const CacheStatusKey = "cache_status"
 
-func RequestLogger(cfg *config.Config, logRepo repository.RequestLogRepository) gin.HandlerFunc {
+type DashboardNotifier interface {
+	Notify(c *gin.Context)
+}
+
+func RequestLogger(cfg *config.Config, logRepo repository.RequestLogRepository, notifier DashboardNotifier) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if c.Request.URL.Path == "/api/health" {
+		path := c.Request.URL.Path
+		if path == "/api/health" || strings.HasSuffix(path, "/dashboard/ws") || strings.HasSuffix(path, "/security/ws") || path == "/api/security/ingest" {
 			c.Next()
 			return
 		}
@@ -37,6 +43,10 @@ func RequestLogger(cfg *config.Config, logRepo repository.RequestLogRepository) 
 			CacheStatus:    cacheStatus,
 		}
 		_ = logRepo.Create(c.Request.Context(), log)
+
+		if notifier != nil {
+			notifier.Notify(c)
+		}
 	}
 }
 

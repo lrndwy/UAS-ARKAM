@@ -179,7 +179,8 @@ export function ProductsPage() {
           {isLoading ? (
             <Skeleton className="h-48" />
           ) : (
-            <Table>
+            <div className="overflow-x-auto">
+              <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>SKU</TableHead>
@@ -214,6 +215,7 @@ export function ProductsPage() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           )}
         </CardContent>
       </Card>
