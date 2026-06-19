@@ -199,7 +199,7 @@ Clone repository (atau salin file SQL via scp):
 
 ```bash
 cd ~
-git clone https://github.com/YOUR_USER/UAS-ARKAM.git
+git clone https://github.com/lrndwy/UAS-ARKAM.git
 cd UAS-ARKAM
 ```
 
@@ -433,7 +433,7 @@ Output yang diharapkan (minimal):
 
 ```bash
 cd ~
-git clone https://github.com/YOUR_USER/UAS-ARKAM.git
+git clone https://github.com/lrndwy/UAS-ARKAM.git
 cd UAS-ARKAM/backend
 
 cp ../deploy/server2/.env.example .env
@@ -461,7 +461,7 @@ CORS_ORIGIN=http://203.0.113.10
 
 ```bash
 cd ~
-git clone https://github.com/YOUR_USER/UAS-ARKAM.git
+git clone https://github.com/lrndwy/UAS-ARKAM.git
 cd UAS-ARKAM/backend
 
 cp ../deploy/server3/.env.example .env
@@ -630,7 +630,7 @@ sudo systemctl status nginx
 
 ```bash
 cd ~
-git clone https://github.com/YOUR_USER/UAS-ARKAM.git
+git clone https://github.com/lrndwy/UAS-ARKAM.git
 cd UAS-ARKAM/frontend
 
 # Install dependency
